@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CineRate – Explore movies, read reviews, and rate your favorites." />
+  <meta name="keywords" content="movies, reviews, ratings, film, cinema" />
+  <title>CineRate – Movie Reviews & Ratings</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131c;
+      --card: #1a1a27;
+      --border: #2a2a3d;
+      --gold: #f5c518;
+      --gold-dim: #a8870e;
+      --accent: #e05c5c;
+      --text: #e8e8f0;
+      --muted: #7a7a9a;
+      --radius: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE TEXTURE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.6;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10,10,15,0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .logo {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 2rem;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      text-decoration: none;
+    }
+    .logo span { color: var(--accent); }
+
+    nav { display: flex; gap: 2rem; align-items: center; }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+    nav a:hover, nav a.active { color: var(--text); }
+
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      gap: 8px;
+    }
+    .search-wrap input {
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      width: 180px;
+    }
+    .search-wrap input::placeholder { color: var(--muted); }
+    .search-icon { color: var(--muted); font-size: 1rem; }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      padding: 80px 5% 60px;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 70% 60% at 60% 40%, rgba(245,197,24,0.07) 0%, transparent 70%),
+                  radial-gradient(ellipse 50% 50% at 20% 80%, rgba(224,92,92,0.06) 0%, transparent 60%);
+      z-index: 0;
+    }
+    .hero-content { position: relative; z-index: 1; max-width: 640px; }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(245,197,24,0.1);
+      border: 1px solid rgba(245,197,24,0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-family: 'Bebas Neue', cursive;
+      font-size: clamp(3rem, 7vw, 5.5rem);
+      line-height: 0.95;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+    .hero h1 em { color: var(--gold); font-style: normal; }
+    .hero p { color: var(--muted); max-width: 480px; font-size: 1.05rem; margin-bottom: 32px; }
+    .btn-primary {
+      display: inline-block;
+      background: var(--gold);
+      color: #000;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 12px 28px;
+      border-radius: 999px;
+      text-decoration: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,197,24,0.3); }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      display: flex;
+      gap: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 0 5%;
+      overflow-x: auto;
+    }
+    .stat {
+      flex: 1;
+      min-width: 160px;
+      padding: 22px 24px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .stat:last-child { border-right: none; }
+    .stat-num {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 2rem;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+    /* ── SECTIONS ── */
+    .section { padding: 60px 5%; position: relative; z-index: 1; }
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+    .section-title {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 2.2rem;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+    .section-title span { color: var(--gold); }
+    .view-all {
+      color: var(--gold);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+    .view-all:hover { opacity: 0.7; }
+
+    /* ── GENRE FILTERS ── */
+    .genre-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 36px;
+    }
+    .genre-btn {
+      padding: 7px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.03em;
+    }
+    .genre-btn:hover, .genre-btn.active {
+      background: var(--gold);
+      color: #000;
+      border-color: var(--gold);
+    }
+
+    /* ── MOVIE GRID ── */
+    .movie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 24px;
+    }
+
+    .movie-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+      animation: fadeUp 0.5s ease both;
+    }
+    .movie-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 48px rgba(0,0,0,0.5);
+      border-color: var(--gold-dim);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .movie-poster {
+      width: 100%;
+      aspect-ratio: 2/3;
+      object-fit: cover;
+      display: block;
+      background: var(--surface);
+    }
+
+    .poster-placeholder {
+      width: 100%;
+      aspect-ratio: 2/3;
+      background: linear-gradient(135deg, var(--surface) 0%, var(--border) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      gap: 8px;
+      color: var(--muted);
+    }
+    .poster-placeholder span { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; }
+
+    .movie-info { padding: 14px 16px 16px; }
+    .movie-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .movie-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .movie-year { font-size: 0.8rem; color: var(--muted); }
+    .movie-genre-tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(245,197,24,0.1);
+      color: var(--gold);
+      border: 1px solid rgba(245,197,24,0.2);
+    }
+    .stars { display: flex; gap: 3px; margin-bottom: 8px; }
+    .star { font-size: 0.9rem; cursor: pointer; transition: transform 0.15s; }
+    .star:hover { transform: scale(1.2); }
+    .star.filled { color: var(--gold); }
+    .star.empty { color: var(--border); }
+    .movie-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* ── TOP RATED ── */
+    .top-rated-list { display: flex; flex-direction: column; gap: 16px; }
+    .top-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .top-item:hover { border-color: var(--gold-dim); background: rgba(245,197,24,0.04); }
+    .top-rank {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 2rem;
+      color: var(--border);
+      min-width: 44px;
+      text-align: center;
+    }
+    .top-item:nth-child(1) .top-rank { color: var(--gold); }
+    .top-item:nth-child(2) .top-rank { color: #c0c0c0; }
+    .top-item:nth-child(3) .top-rank { color: #cd7f32; }
+    .top-info { flex: 1; }
+    .top-title { font-weight: 600; margin-bottom: 4px; }
+    .top-sub { font-size: 0.82rem; color: var(--muted); }
+    .top-score {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 1.6rem;
+      color: var(--gold);
+    }
+
+    /* ── REVIEW SECTION ── */
+    .reviews-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    .review-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: border-color 0.2s;
+    }
+    .review-card:hover { border-color: rgba(245,197,24,0.3); }
+    .review-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+    .reviewer { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.9rem; color: #000;
+      flex-shrink: 0;
+    }
+    .reviewer-name { font-weight: 600; font-size: 0.9rem; }
+    .reviewer-date { font-size: 0.75rem; color: var(--muted); }
+    .review-movie { font-size: 0.78rem; color: var(--gold); font-weight: 600; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .review-text { font-size: 0.87rem; color: var(--muted); line-height: 1.65; }
+
+    /* ── WRITE REVIEW FORM ── */
+    .write-review {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .form-title {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 1.8rem;
+      margin-bottom: 24px;
+      letter-spacing: 0.04em;
+    }
+    .form-group { margin-bottom: 20px; }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus { border-color: var(--gold); }
+    .form-group textarea { resize: vertical; min-height: 110px; }
+    .form-group select option { background: var(--card); }
+    .rating-input { display: flex; gap: 8px; }
+    .rating-input .star { font-size: 1.6rem; cursor: pointer; color: var(--border); transition: color 0.15s, transform 0.15s; }
+    .rating-input .star:hover,
+    .rating-input .star.active { color: var(--gold); transform: scale(1.2); }
+    .btn-submit {
+      background: var(--gold);
+      color: #000;
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 13px 32px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,197,24,0.3); }
+    .form-success {
+      display: none;
+      background: rgba(245,197,24,0.1);
+      border: 1px solid rgba(245,197,24,0.3);
+      color: var(--gold);
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-top: 16px;
+      font-size: 0.9rem;
+    }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(6px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 600px;
+      width: 100%;
+      padding: 32px;
+      position: relative;
+      animation: modalIn 0.3s ease;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.93) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-close {
+      position: absolute;
+      top: 16px; right: 20px;
+      background: none; border: none;
+      color: var(--muted); font-size: 1.4rem;
+      cursor: pointer; transition: color 0.2s;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-genre { font-size: 0.75rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; font-weight: 600; }
+    .modal-title { font-family: 'Bebas Neue', cursive; font-size: 2.4rem; letter-spacing: 0.03em; margin-bottom: 6px; }
+    .modal-meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
+    .modal-stars { display: flex; gap: 4px; margin-bottom: 16px; }
+    .modal-stars .star { font-size: 1.3rem; }
+    .modal-desc { font-size: 0.95rem; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+    .modal-divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+    .modal-reviews-title { font-weight: 600; margin-bottom: 14px; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .modal-review-item { padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .modal-review-item:last-child { border-bottom: none; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 40px 5%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .footer-left .logo { font-size: 1.6rem; }
+    .footer-left p { font-size: 0.82rem; color: var(--muted); margin-top: 6px; max-width: 320px; }
+    .footer-links { display: flex; gap: 24px; flex-wrap: wrap; }
+    .footer-links a { color: var(--muted); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--gold); }
+    .footer-copy { font-size: 0.78rem; color: var(--muted); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      nav { display: none; }
+      .stats-bar { flex-wrap: wrap; }
+      .stat { min-width: 140px; }
+      .write-review { padding: 20px; }
+      .modal { padding: 20px; }
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  </style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <a class="logo" href="#">Cine<span>Rate</span></a>
+  <nav>
+    <a href="#movies" class="active">Movies</a>
+    <a href="#top-rated">Top Rated</a>
+    <a href="#reviews">Reviews</a>
+    <a href="#write-review">Write Review</a>
+  </nav>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search movies…" />
+  </div>
+</header>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">✦ Academic Project — Web Development</div>
+    <h1>Discover <em>Cinema.</em><br>Rate. Review.</h1>
+    <p>Your personal guide to the world's best films. Browse by genre, read honest reviews, and share your own take.</p>
+    <a href="#movies" class="btn-primary">Explore Movies →</a>
+  </div>
+</section>
+
+<!-- ── STATS ── -->
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num" id="totalMovies">0</div><div class="stat-label">Movies Listed</div></div>
+  <div class="stat"><div class="stat-num" id="totalReviews">0</div><div class="stat-label">User Reviews</div></div>
+  <div class="stat"><div class="stat-num">5</div><div class="stat-label">Genres</div></div>
+  <div class="stat"><div class="stat-num">⭐ 4.2</div><div class="stat-label">Avg Rating</div></div>
+</div>
+
+<!-- ── MOVIES ── -->
+<section class="section" id="movies">
+  <div class="section-header">
+    <h2 class="section-title">Browse <span>Movies</span></h2>
+    <a href="#" class="view-all">View All →</a>
+  </div>
+  <div class="genre-filters" id="genreFilters"></div>
+  <div class="movie-grid" id="movieGrid"></div>
+</section>
+
+<!-- ── TOP RATED ── -->
+<section class="section" id="top-rated" style="background: linear-gradient(to bottom, transparent, rgba(245,197,24,0.03), transparent);">
+  <div class="section-header">
+    <h2 class="section-title">Top <span>Rated</span></h2>
+  </div>
+  <div class="top-rated-list" id="topRatedList"></div>
+</section>
+
+<!-- ── REVIEWS ── -->
+<section class="section" id="reviews">
+  <div class="section-header">
+    <h2 class="section-title">User <span>Reviews</span></h2>
+  </div>
+  <div class="reviews-grid" id="reviewsGrid"></div>
+</section>
+
+<!-- ── WRITE REVIEW ── -->
+<section class="section" id="write-review">
+  <div class="section-header">
+    <h2 class="section-title">Write a <span>Review</span></h2>
+  </div>
+  <div class="write-review">
+    <div class="form-title">Share Your Thoughts</div>
+    <div class="form-group">
+      <label>Your Name</label>
+      <input type="text" id="revName" placeholder="e.g. Alex Johnson" />
+    </div>
+    <div class="form-group">
+      <label>Select Movie</label>
+      <select id="revMovie"></select>
+    </div>
+    <div class="form-group">
+      <label>Your Rating</label>
+      <div class="rating-input" id="formStars">
+        <span class="star" data-val="1">★</span>
+        <span class="star" data-val="2">★</span>
+        <span class="star" data-val="3">★</span>
+        <span class="star" data-val="4">★</span>
+        <span class="star" data-val="5">★</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Your Review</label>
+      <textarea id="revText" placeholder="What did you think of this movie?"></textarea>
+    </div>
+    <button class="btn-submit" id="submitReview">Submit Review</button>
+    <div class="form-success" id="formSuccess">✓ Your review has been submitted! Thank you.</div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-left">
+    <a class="logo" href="#">Cine<span>Rate</span></a>
+    <p>A beginner-friendly academic web development project built with HTML, CSS & JavaScript.</p>
+  </div>
+  <div class="footer-links">
+    <a href="#movies">Movies</a>
+    <a href="#top-rated">Top Rated</a>
+    <a href="#reviews">Reviews</a>
+    <a href="#write-review">Write Review</a>
+  </div>
+  <div class="footer-copy">© 2025 CineRate Academic Project</div>
+</footer>
+
+<!-- ── MODAL ── -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const movies = [
+  { id:1, title:"Inception", year:2010, genre:"Sci-Fi", rating:4.9, emoji:"🌀", desc:"A thief who steals corporate secrets through dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.", reviews:[{user:"Arjun M.",text:"Mind-bending masterpiece. Nolan at his absolute best.",stars:5},{user:"Priya S.",text:"Incredibly layered storytelling. Watched it three times!",stars:5}]},
+  { id:2, title:"The Dark Knight", year:2008, genre:"Action", rating:4.8, emoji:"🦇", desc:"When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological tests of his ability to fight injustice.", reviews:[{user:"Rahul K.",text:"The Joker's performance is legendary. Perfect film.",stars:5},{user:"Sneha T.",text:"Best superhero movie ever made, no debate.",stars:5}]},
+  { id:3, title:"Interstellar", year:2014, genre:"Sci-Fi", rating:4.7, emoji:"🚀", desc:"A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival.", reviews:[{user:"Kiran L.",text:"Emotionally devastating and scientifically fascinating.",stars:5}]},
+  { id:4, title:"The Godfather", year:1972, genre:"Drama", rating:4.9, emoji:"🌹", desc:"The aging patriarch of an organized crime dynasty in postwar New York City transfers control of his clandestine empire to his reluctant youngest son.", reviews:[{user:"Vikram P.",text:"Timeless. Every scene is a lesson in filmmaking.",stars:5}]},
+  { id:5, title:"Parasite", year:2019, genre:"Thriller", rating:4.7, emoji:"🏠", desc:"Greed and class discrimination threaten the newly formed symbiotic relationship between the wealthy Park family and the destitute Kim clan.", reviews:[{user:"Anjali R.",text:"Bong Joon-ho is a genius. Absolutely riveting.",stars:5}]},
+  { id:6, title:"The Shawshank Redemption", year:1994, genre:"Drama", rating:4.9, emoji:"🔑", desc:"Over the course of several years, two convicts form a friendship, seeking consolation and, eventually, redemption through basic compassion.", reviews:[{user:"Dev S.",text:"Hope is a beautiful thing. This film is timeless.",stars:5}]},
+  { id:7, title:"Get Out", year:2017, genre:"Horror", rating:4.4, emoji:"👁️", desc:"A young African-American visits his white girlfriend's parents for the weekend, where his uneasiness about their reception of him eventually reaches a boiling point.", reviews:[{user:"Meera N.",text:"Brilliant social commentary wrapped in genuine horror.",stars:5}]},
+  { id:8, title:"The Matrix", year:1999, genre:"Sci-Fi", rating:4.6, emoji:"💊", desc:"A computer hacker learns from mysterious rebels about the true nature of his reality and his role in the war against its controllers.", reviews:[{user:"Arun V.",text:"Changed how we think about reality and cinema.",stars:5}]},
+  { id:9, title:"Avengers: Endgame", year:2019, genre:"Action", rating:4.5, emoji:"⚡", desc:"After the devastating events of Avengers: Infinity War, the universe is in ruins. The Avengers assemble once more to reverse Thanos' actions.", reviews:[{user:"Rohit M.",text:"A satisfying conclusion to an epic saga.",stars:4}]},
+  { id:10, title:"Pulp Fiction", year:1994, genre:"Thriller", rating:4.7, emoji:"💼", desc:"The lives of two mob hitmen, a boxer, a gangster and his wife intertwine in four tales of violence and redemption.", reviews:[{user:"Kavya R.",text:"Tarantino's dialogue is unlike anything else.",stars:5}]},
+  { id:11, title:"A Quiet Place", year:2018, genre:"Horror", rating:4.3, emoji:"🤫", desc:"In a post-apocalyptic world, a family is forced to live in near silence while hiding from creatures that hunt by sound.", reviews:[{user:"Nikhil S.",text:"Tension so thick you can cut it. Masterful direction.",stars:4}]},
+  { id:12, title:"Forrest Gump", year:1994, genre:"Drama", rating:4.6, emoji:"🍫", desc:"The presidencies of Kennedy and Johnson, the Vietnam War, and other historical events unfold from the perspective of an Alabama man with an extraordinary life.", reviews:[{user:"Ishaan G.",text:"Life is like a box of chocolates — and this film is pure gold.",stars:5}]},
+];
+
+const avatarColors = ['#f5c518','#e05c5c','#5ce0a8','#5c9ee0','#c45ce0','#e0a85c'];
+let selectedRating = 0;
+let currentFilter = 'All';
+let userReviews = JSON.parse(localStorage.getItem('cineReviews') || '[]');
+
+// ── RENDER GENRES ──
+function getGenres() {
+  return ['All', ...new Set(movies.map(m => m.genre))];
+}
+
+function renderGenres() {
+  const container = document.getElementById('genreFilters');
+  getGenres().forEach(g => {
+    const btn = document.createElement('button');
+    btn.className = 'genre-btn' + (g === 'All' ? ' active' : '');
+    btn.textContent = g;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.genre-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = g;
+      renderMovies();
+    });
+    container.appendChild(btn);
+  });
+}
+
+// ── RENDER STARS ──
+function starsHTML(rating, interactive=false, movieId=null) {
+  let html = '';
+  for (let i=1; i<=5; i++) {
+    const filled = i <= Math.round(rating);
+    html += `<span class="star ${filled?'filled':'empty'}" ${interactive?`onclick="rateMovie(${movieId},${i})"`:''}">★</span>`;
+  }
+  return html;
+}
+
+// ── RENDER MOVIES ──
+function renderMovies(query='') {
+  const grid = document.getElementById('movieGrid');
+  grid.innerHTML = '';
+  let filtered = movies.filter(m =>
+    (currentFilter === 'All' || m.genre === currentFilter) &&
+    (m.title.toLowerCase().includes(query.toLowerCase()) || m.genre.toLowerCase().includes(query.toLowerCase()))
+  );
+  document.getElementById('totalMovies').textContent = filtered.length;
+  filtered.forEach((m, i) => {
+    const card = document.createElement('div');
+    card.className = 'movie-card';
+    card.style.animationDelay = `${i * 0.05}s`;
+    card.innerHTML = `
+      <div class="poster-placeholder">
+        <span style="font-size:3.5rem">${m.emoji}</span>
+        <span>${m.genre}</span>
+      </div>
+      <div class="movie-info">
+        <div class="movie-title">${m.title}</div>
+        <div class="movie-meta">
+          <span class="movie-year">${m.year}</span>
+          <span class="movie-genre-tag">${m.genre}</span>
+        </div>
+        <div class="stars">${starsHTML(m.rating)}</div>
+        <div class="movie-desc">${m.desc}</div>
+      </div>`;
+    card.addEventListener('click', () => openModal(m));
+    grid.appendChild(card);
+  });
+}
+
+// ── TOP RATED ──
+function renderTopRated() {
+  const list = document.getElementById('topRatedList');
+  const sorted = [...movies].sort((a,b) => b.rating - a.rating).slice(0,5);
+  sorted.forEach((m, i) => {
+    const el = document.createElement('div');
+    el.className = 'top-item';
+    el.innerHTML = `
+      <div class="top-rank">${String(i+1).padStart(2,'0')}</div>
+      <div style="font-size:2rem">${m.emoji}</div>
+      <div class="top-info">
+        <div class="top-title">${m.title}</div>
+        <div class="top-sub">${m.year} · ${m.genre}</div>
+      </div>
+      <div class="top-score">${m.rating}</div>`;
+    el.addEventListener('click', () => openModal(m));
+    list.appendChild(el);
+  });
+}
+
+// ── REVIEWS ──
+function renderReviews() {
+  const grid = document.getElementById('reviewsGrid');
+  grid.innerHTML = '';
+  const allReviews = [];
+  movies.forEach(m => m.reviews.forEach(r => allReviews.push({...r, movie: m.title})));
+  userReviews.forEach(r => allReviews.push(r));
+  document.getElementById('totalReviews').textContent = allReviews.length;
+  allReviews.slice(-9).reverse().forEach((r, i) => {
+    const initials = r.user.split(' ').map(w=>w[0]).join('').toUpperCase();
+    const color = avatarColors[i % avatarColors.length];
+    const card = document.createElement('div');
+    card.className = 'review-card';
+    card.innerHTML = `
+      <div class="review-header">
+        <div class="reviewer">
+          <div class="avatar" style="background:${color}">${initials}</div>
+          <div>
+            <div class="reviewer-name">${r.user}</div>
+            <div class="reviewer-date">Verified Reviewer</div>
+          </div>
+        </div>
+        <div class="stars">${starsHTML(r.stars||5)}</div>
+      </div>
+      <div class="review-movie">🎬 ${r.movie}</div>
+      <div class="review-text">${r.text}</div>`;
+    grid.appendChild(card);
+  });
+}
+
+// ── SELECT DROPDOWN ──
+function populateSelect() {
+  const sel = document.getElementById('revMovie');
+  movies.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.title;
+    opt.textContent = `${m.emoji} ${m.title} (${m.year})`;
+    sel.appendChild(opt);
+  });
+}
+
+// ── FORM STARS ──
+document.querySelectorAll('#formStars .star').forEach(s => {
+  s.addEventListener('click', () => {
+    selectedRating = parseInt(s.dataset.val);
+    document.querySelectorAll('#formStars .star').forEach((st, i) => {
+      st.classList.toggle('active', i < selectedRating);
+    });
+  });
+  s.addEventListener('mouseover', () => {
+    const v = parseInt(s.dataset.val);
+    document.querySelectorAll('#formStars .star').forEach((st, i) => {
+      st.style.color = i < v ? 'var(--gold)' : '';
+    });
+  });
+});
+document.getElementById('formStars').addEventListener('mouseleave', () => {
+  document.querySelectorAll('#formStars .star').forEach((st, i) => {
+    st.style.color = i < selectedRating ? 'var(--gold)' : '';
+  });
+});
+
+// ── SUBMIT REVIEW ──
+document.getElementById('submitReview').addEventListener('click', () => {
+  const name = document.getElementById('revName').value.trim();
+  const movie = document.getElementById('revMovie').value;
+  const text = document.getElementById('revText').value.trim();
+  if (!name || !text || !selectedRating) { alert('Please fill in all fields and select a rating.'); return; }
+  const review = { user: name, movie, text, stars: selectedRating };
+  userReviews.push(review);
+  localStorage.setItem('cineReviews', JSON.stringify(userReviews));
+  renderReviews();
+  document.getElementById('revName').value = '';
+  document.getElementById('revText').value = '';
+  selectedRating = 0;
+  document.querySelectorAll('#formStars .star').forEach(s => { s.classList.remove('active'); s.style.color=''; });
+  const msg = document.getElementById('formSuccess');
+  msg.style.display = 'block';
+  setTimeout(() => msg.style.display='none', 3000);
+});
+
+// ── MODAL ──
+function openModal(m) {
+  const allReviews = [...m.reviews, ...userReviews.filter(r => r.movie === m.title)];
+  document.getElementById('modalContent').innerHTML = `
+    <div class="modal-genre">${m.genre}</div>
+    <div class="modal-title">${m.emoji} ${m.title}</div>
+    <div class="modal-meta">${m.year} · ★ ${m.rating}/5.0</div>
+    <div class="modal-stars">${starsHTML(m.rating)}</div>
+    <div class="modal-desc">${m.desc}</div>
+    <hr class="modal-divider"/>
+    <div class="modal-reviews-title">Reviews (${allReviews.length})</div>
+    ${allReviews.map(r => `
+      <div class="modal-review-item">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <strong style="font-size:.9rem">${r.user}</strong>
+          <div class="stars">${starsHTML(r.stars||5)}</div>
+        </div>
+        <div style="font-size:.87rem;color:var(--muted)">${r.text}</div>
+      </div>`).join('')}
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+document.getElementById('modalClose').addEventListener('click', () => {
+  document.getElementById('modalOverlay').classList.remove('open');
+});
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay'))
+    document.getElementById('modalOverlay').classList.remove('open');
+});
+
+// ── SEARCH ──
+document.getElementById('searchInput').addEventListener('input', e => {
+  renderMovies(e.target.value);
+});
+
+// ── SMOOTH SCROLL ──
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+  });
+});
+
+// ── INIT ──
+renderGenres();
+renderMovies();
+renderTopRated();
+renderReviews();
+populateSelect();
+</script>
+</body>
+</html>
